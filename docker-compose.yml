@@ -1,0 +1,33 @@
+# Docker Compose configuration for a simple application with a PostgreSQL database and a FastAPI backend. It defines two services: `postgres` for the database and `api` for the FastAPI application. The `postgres` service uses the official PostgreSQL image, sets up environment variables for the database, and includes a health check to ensure it's ready before the `api` service starts. The `api` service builds from the current directory, sets environment variables for the application, and depends on the `postgres` service being healthy before it starts. A named volume is used to persist PostgreSQL data.
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: infra
+      POSTGRES_PASSWORD: infra
+      POSTGRES_DB: infra_lab
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U infra -d infra_lab"]
+      interval: 2s
+      timeout: 2s
+      retries: 10
+
+  api:
+    build: .
+    environment:
+      APP_ENV: dev
+      SERVICE_NAME: mini-openai-infra-lab
+      DATABASE_URL: postgresql://infra:infra@postgres:5432/infra_lab
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
